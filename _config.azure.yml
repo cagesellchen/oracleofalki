@@ -3,3 +3,6 @@ baseurl: ""
 exclude:
   - README.md
   - api
+  - Gemfile
+  - Gemfile.lock
+  - vendor

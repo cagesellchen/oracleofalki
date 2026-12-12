@@ -16,4 +16,7 @@ timezone: America/Los_Angeles
 exclude:
   - README.md
   - api
+  - Gemfile
+  - Gemfile.lock
+  - vendor
   - admin # Publishing only works on Azure.

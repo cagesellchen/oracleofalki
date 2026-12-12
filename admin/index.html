@@ -37,12 +37,18 @@ $("write").addEventListener("submit", async e => {
     if (res.type === "opaqueredirect" || res.status === 401) return location.reload();
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
-    const link = document.createElement("a");
-    link.href = json.url;
-    link.textContent = "live here";
-    $("write-msg").replaceChildren("Published! It will be ", link, " in a minute or two.");
     $("title").value = $("body").value = "";
     localStorage.removeItem("oracle-draft");
+    const link = document.createElement("a");
+    link.href = json.url;
+    link.textContent = "Read it here";
+    $("write-msg").textContent = "Publishing… usually under a minute.";
+    // The post is committed; wait for the deploy to serve it.
+    for (const end = Date.now() + 180_000; Date.now() < end; await new Promise(r => setTimeout(r, 3000))) {
+      const live = await fetch(json.url, { method: "HEAD", cache: "no-store" }).then(r => r.ok, () => false);
+      if (live) return $("write-msg").replaceChildren("Live! ", link);
+    }
+    $("write-msg").replaceChildren("Still deploying. It'll be up shortly: ", link);
   } catch (err) {
     $("write-msg").textContent = `Couldn't publish: ${err.message}`;
   }
