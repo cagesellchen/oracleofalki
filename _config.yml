@@ -11,7 +11,7 @@ header_pages:
 baseurl: /oracleofalki
 # Keeps search engines away until launch day. Set to false to go public.
 noindex: true
-repo: cagesellchen/oracleofalki
+repository: cagesellchen/oracleofalki
 timezone: America/Los_Angeles
 exclude:
   - README.md

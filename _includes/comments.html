@@ -5,11 +5,11 @@ Readers comment on GitHub; this script shows them here using GitHub's public API
 <section id="comments">
   <h2>Comments</h2>
   <div id="comment-list"><p>Loading comments&hellip;</p></div>
-  <p><a id="comment-link" href="https://github.com/{{ site.repo }}/issues/new?title={{ "Comments: " | append: page.title | url_encode }}">Leave a comment</a> (needs a free GitHub account)</p>
+  <p><a id="comment-link" href="https://github.com/{{ site.repository }}/issues/new?title={{ "Comments: " | append: page.title | url_encode }}">Leave a comment</a> (needs a free GitHub account)</p>
 </section>
 <script>
 (async () => {
-  const api = "https://api.github.com/repos/{{ site.repo }}";
+  const api = "https://api.github.com/repos/{{ site.repository }}";
   const title = {{ "Comments: " | append: page.title | jsonify }};
   const list = document.getElementById("comment-list");
   const show = (author, date, text) => {
