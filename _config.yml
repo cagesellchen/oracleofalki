@@ -1,0 +1,21 @@
+title: The Oracle of Alki
+description: Musings and ideas from West Seattle.
+theme: minima
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+header_pages:
+  - blog.html
+# Served at cagesellchen.github.io/oracleofalki until the custom domain is set up;
+# change to "" and add a CNAME file when oracleofalki.com points here.
+baseurl: /oracleofalki
+# Keeps search engines away until launch day. Set to false to go public.
+noindex: true
+giscus:
+  repo: cagesellchen/oracleofalki
+  repo_id: R_kgDOWRBWQA
+  category: Announcements
+  category_id: DIC_kwDOWRBWQM4DNUEr
+exclude:
+  - README.md
+  - .pages.yml
