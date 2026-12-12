@@ -4,8 +4,8 @@ A West Seattle blog. Jekyll + the minima theme, built and hosted by GitHub Pages
 
 - **Home** (`index.html`): the latest post in full.
 - **Blog** (`blog.html`): every post, newest first.
-- **Comments**: [giscus](https://giscus.app), stored as GitHub Discussions in this repo. Commenters sign in with GitHub.
-- **Writing posts**: [Pages CMS](https://app.pagescms.org/cagesellchen/oracleofalki) (configured by `.pages.yml`). `/admin` redirects there. Only people invited to the repo in Pages CMS can sign in.
+- **Comments**: each post's comments are a GitHub issue in this repo titled `Comments: <post title>`. The post page shows them via GitHub's public API (`_includes/comments.html`); commenters need a GitHub account. Delete spam by deleting the comment on GitHub.
+- **Writing posts**: `/admin/` is a write form that opens GitHub's new-file editor with the post filled in. Only repo collaborators can commit, so that's the gate. To give someone access, add them under Settings → Collaborators.
 
 Posts are Markdown files in `_posts/` named `YYYY-MM-DD-title.md`. Posts dated in the future don't appear until that date (on the next rebuild).
 

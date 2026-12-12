@@ -11,11 +11,7 @@ header_pages:
 baseurl: /oracleofalki
 # Keeps search engines away until launch day. Set to false to go public.
 noindex: true
-giscus:
-  repo: cagesellchen/oracleofalki
-  repo_id: R_kgDOWRBWQA
-  category: Announcements
-  category_id: DIC_kwDOWRBWQM4DNUEr
+repo: cagesellchen/oracleofalki
+timezone: America/Los_Angeles
 exclude:
   - README.md
-  - .pages.yml

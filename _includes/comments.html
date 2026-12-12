@@ -1,15 +1,40 @@
+{%- comment -%}
+Each post's comments live in a GitHub issue in this repo titled "Comments: <post title>".
+Readers comment on GitHub; this script shows them here using GitHub's public API.
+{%- endcomment -%}
 <section id="comments">
   <h2>Comments</h2>
-  <script src="https://giscus.app/client.js"
-    data-repo="{{ site.giscus.repo }}"
-    data-repo-id="{{ site.giscus.repo_id }}"
-    data-category="{{ site.giscus.category }}"
-    data-category-id="{{ site.giscus.category_id }}"
-    data-mapping="pathname"
-    data-reactions-enabled="1"
-    data-input-position="top"
-    data-theme="light"
-    data-lang="en"
-    crossorigin="anonymous"
-    async></script>
+  <div id="comment-list"><p>Loading comments&hellip;</p></div>
+  <p><a id="comment-link" href="https://github.com/{{ site.repo }}/issues/new?title={{ "Comments: " | append: page.title | url_encode }}">Leave a comment</a> (needs a free GitHub account)</p>
 </section>
+<script>
+(async () => {
+  const api = "https://api.github.com/repos/{{ site.repo }}";
+  const title = {{ "Comments: " | append: page.title | jsonify }};
+  const list = document.getElementById("comment-list");
+  const show = (author, date, text) => {
+    const div = document.createElement("div");
+    div.className = "comment";
+    const meta = document.createElement("p");
+    meta.className = "post-meta";
+    meta.textContent = `${author} · ${new Date(date).toLocaleDateString()}`;
+    const body = document.createElement("p");
+    body.style.whiteSpace = "pre-wrap";
+    body.textContent = text;
+    div.append(meta, body);
+    list.append(div);
+  };
+  try {
+    const issues = await (await fetch(`${api}/issues?state=open&per_page=100`)).json();
+    const issue = issues.find(i => i.title === title && !i.pull_request);
+    list.textContent = "";
+    if (!issue) return list.append("No comments yet. Be the first!");
+    document.getElementById("comment-link").href = issue.html_url;
+    if (issue.body) show(issue.user.login, issue.created_at, issue.body);
+    const comments = await (await fetch(`${api}/issues/${issue.number}/comments?per_page=100`)).json();
+    comments.forEach(c => show(c.user.login, c.created_at, c.body));
+  } catch {
+    list.textContent = "Comments couldn't be loaded right now.";
+  }
+})();
+</script>

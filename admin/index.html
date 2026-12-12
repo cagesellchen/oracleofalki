@@ -1,8 +1,27 @@
 ---
+layout: default
 title: Write a post
 ---
-<!DOCTYPE html>
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=https://app.pagescms.org/cagesellchen/oracleofalki">
-<p>Taking you to the editor&hellip; <a href="https://app.pagescms.org/cagesellchen/oracleofalki">click here</a> if nothing happens.</p>
+<h1>Write a post</h1>
+<p>Write below, then press <strong>Publish</strong>. GitHub opens with your post filled in; sign in if asked and press <strong>Commit changes</strong>. The site updates within a couple of minutes. Only people with access to the site's repository can publish.</p>
+<form id="write">
+  <p><label>Title<br><input id="title" required style="width:100%"></label></p>
+  <p><label>Post (blank line between paragraphs; <code>**bold**</code>, <code>*italic*</code>)<br>
+    <textarea id="body" required rows="18" style="width:100%"></textarea></label></p>
+  <p><button>Publish</button></p>
+</form>
+<p>To edit or delete a post, open it in the <a href="https://github.com/{{ site.repo }}/tree/main/_posts">posts folder</a> and use the pencil or trash icon.</p>
+<script>
+document.getElementById("write").addEventListener("submit", async e => {
+  e.preventDefault();
+  const title = document.getElementById("title").value.trim();
+  const body = document.getElementById("body").value.trim();
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "post";
+  const date = new Date().toLocaleDateString("en-CA");
+  const value = `---\nlayout: post\ntitle: ${JSON.stringify(title)}\n---\n${body}\n`;
+  // Very long posts can exceed URL limits, so the text also goes on the clipboard to paste in.
+  try { await navigator.clipboard.writeText(value); } catch {}
+  const params = new URLSearchParams({ filename: `_posts/${date}-${slug}.md`, value });
+  window.open(`https://github.com/{{ site.repo }}/new/main?${params}`, "_blank");
+});
+</script>
