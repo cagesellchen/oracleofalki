@@ -6,8 +6,8 @@ plugins:
   - jekyll-seo-tag
 header_pages:
   - blog.html
-# Served at cagesellchen.github.io/oracleofalki until the custom domain is set up;
-# change to "" and add a CNAME file when oracleofalki.com points here.
+# GitHub Pages serves cagesellchen.github.io/oracleofalki; the Azure build
+# overrides this with _config.azure.yml.
 baseurl: /oracleofalki
 # Keeps search engines away until launch day. Set to false to go public.
 noindex: true
@@ -15,3 +15,5 @@ repo: cagesellchen/oracleofalki
 timezone: America/Los_Angeles
 exclude:
   - README.md
+  - api
+  - admin # Publishing only works on Azure.

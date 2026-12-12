@@ -1,0 +1,5 @@
+# Layered over _config.yml by the Azure deploy workflow.
+baseurl: ""
+exclude:
+  - README.md
+  - api

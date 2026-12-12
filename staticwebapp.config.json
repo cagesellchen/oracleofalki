@@ -1,0 +1,11 @@
+{
+  "routes": [
+    { "route": "/.auth/login/github", "statusCode": 404 },
+    { "route": "/admin*", "allowedRoles": ["admin"] },
+    { "route": "/api/*", "allowedRoles": ["admin"] }
+  ],
+  "responseOverrides": {
+    "401": { "redirect": "/.auth/login/aad?post_login_redirect_uri=.referrer", "statusCode": 302 }
+  },
+  "platform": { "apiRuntime": "node:22" }
+}
