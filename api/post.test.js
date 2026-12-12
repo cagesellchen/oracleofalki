@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { isAdmin, buildPost, appJwt } = require("./post");
+const { isAdmin, buildPost, pem, appJwt } = require("./post");
 
 const principal = roles => Buffer.from(JSON.stringify({ userRoles: roles })).toString("base64");
 
@@ -34,4 +34,11 @@ test("app JWT is RS256-signed for the app", () => {
   const [header, payload, sig] = jwt.split(".");
   assert.ok(crypto.verify("RSA-SHA256", Buffer.from(`${header}.${payload}`), publicKey, Buffer.from(sig, "base64url")));
   assert.deepEqual(JSON.parse(Buffer.from(payload, "base64url")), { iat: 940, exp: 1540, iss: "123" });
+});
+
+test("keys pasted without line breaks still sign", () => {
+  const key = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs1", format: "pem" });
+  for (const stored of [key, key.replace(/\n/g, " "), key.replace(/\n/g, "\\n")]) {
+    assert.ok(appJwt(1, pem(stored)), JSON.stringify(stored.slice(0, 40)));
+  }
 });

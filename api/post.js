@@ -41,6 +41,13 @@ function appJwt(appId, privateKey, now = Math.floor(Date.now() / 1000)) {
   return `${data}.${crypto.sign("RSA-SHA256", Buffer.from(data), privateKey).toString("base64url")}`;
 }
 
+// Portal-pasted keys lose their line breaks (as spaces or literal "\n"); rebuild a valid PEM.
+function pem(key) {
+  const m = key.replace(/\\n/g, "\n").match(/(-----BEGIN [A-Z ]+-----)([\s\S]+?)(-----END [A-Z ]+-----)/);
+  if (!m) return key;
+  return `${m[1]}\n${m[2].replace(/\s+/g, "").match(/.{1,64}/g).join("\n")}\n${m[3]}\n`;
+}
+
 async function github(path, token, options = {}) {
   const res = await fetch(`https://api.github.com${path}`, {
     ...options,
@@ -59,7 +66,7 @@ async function github(path, token, options = {}) {
 // Short-lived installation token limited to this repo's contents.
 async function installationToken(env = process.env) {
   if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) throw new Error("GitHub App isn't configured.");
-  const jwt = appJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n"));
+  const jwt = appJwt(env.GITHUB_APP_ID, pem(env.GITHUB_APP_PRIVATE_KEY));
   const { id } = await github(`/repos/${OWNER}/${REPO}/installation`, jwt);
   const { token } = await github(`/app/installations/${id}/access_tokens`, jwt, {
     method: "POST",
@@ -75,4 +82,4 @@ async function commitPost(post, token) {
   });
 }
 
-module.exports = { isAdmin, buildPost, appJwt, installationToken, commitPost };
+module.exports = { isAdmin, buildPost, pem, appJwt, installationToken, commitPost };
