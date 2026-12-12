@@ -3,9 +3,11 @@ layout: default
 ---
 <section class="hero">
   <img src="{{ "/assets/logo.jpg" | relative_url }}" alt="A seagull inside a crystal ball" width="220" height="220">
-  <h1>{{ site.title }}</h1>
-  <p>Welcome to The Oracle of Alki: the musings of West Seattle's resident philosopher, gathered by the shore. Come to read, to think, to wonder, and to debate.</p>
-  <p><em>Be the community you wish to see.</em></p>
+  <div>
+    <h1>{{ site.title }}</h1>
+    <p>Welcome to The Oracle of Alki: the musings of West Seattle's resident philosopher, gathered by the shore. Come to read, to think, to wonder, and to discuss.</p>
+    <p><em>Be the community you wish to see.</em></p>
+  </div>
 </section>
 
 {%- assign post = site.posts.first -%}

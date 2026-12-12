@@ -26,12 +26,18 @@ function buildPost(input, now = new Date()) {
   if (/[\u0000-\u001f\u007f]/.test(t)) return { error: "Title must be a single line." };
   if (b.length > MAX_BODY) return { error: "Post is too long." };
   const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80).replace(/^-+|-+$/g, "") || "post";
-  const date = now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles", hourCycle: "h23", timeZoneName: "longOffset",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(now).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  // Full timestamp so same-day posts sort newest first.
+  const stamp = `${date} ${p.hour}:${p.minute}:${p.second} ${p.timeZoneName.replace("GMT", "").replace(":", "")}`;
   return {
     path: `_posts/${date}-${slug}.md`,
     url: `/${date.replaceAll("-", "/")}/${slug}.html`,
     title: t,
-    content: `---\nlayout: post\ntitle: ${JSON.stringify(t)}\n---\n${b}\n`,
+    content: `---\nlayout: post\ntitle: ${JSON.stringify(t)}\ndate: ${stamp}\n---\n${b}\n`,
   };
 }
 

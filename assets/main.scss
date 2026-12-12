@@ -37,12 +37,21 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
 
 .hero {
   text-align: center;
-  padding: 20px 0 40px;
+  padding: 10px 0 24px;
   border-bottom: 1px solid rgba($navy, .12);
-  img { width: 220px; height: auto; }
-  h1 { font-family: "Cinzel Decorative", "Cinzel", Georgia, serif; font-size: clamp(34px, 7vw, 60px); line-height: 1.1; margin: 10px 0 20px; }
-  p { max-width: 36em; margin: 0 auto 10px; font-size: 20px; }
+  img { width: 160px; height: auto; }
+  h1 { font-family: "Cinzel Decorative", "Cinzel", Georgia, serif; font-size: clamp(30px, 6vw, 48px); line-height: 1.1; margin: 6px 0 12px; }
+  p { max-width: 36em; margin: 0 auto 8px; font-size: 18px; }
   em { color: $teal; }
+  @media (min-width: 700px) {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    text-align: left;
+    img { width: 180px; flex-shrink: 0; }
+    h1 { margin-top: 0; }
+    p { margin-left: 0; }
+  }
 }
 
 .eyebrow { color: $gold; font-size: 14px; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 4px; }
