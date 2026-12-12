@@ -88,4 +88,16 @@ async function commitPost(post, token) {
   });
 }
 
-module.exports = { isAdmin, buildPost, pem, appJwt, installationToken, commitPost };
+// Only a single post file directly in _posts/, so no other repository path can be deleted.
+const isPostPath = path => typeof path === "string" && /^_posts\/\d{4}-\d{2}-\d{2}-[\w-]+\.(md|markdown)$/.test(path);
+
+// Deletes the post at GitHub's current version (sha); if it changes in between, GitHub refuses with 409.
+async function deletePost(path, token) {
+  const { sha } = await github(`/repos/${OWNER}/${REPO}/contents/${path}`, token);
+  await github(`/repos/${OWNER}/${REPO}/contents/${path}`, token, {
+    method: "DELETE",
+    body: JSON.stringify({ message: `Delete post: ${path.slice(7)}`, sha }),
+  });
+}
+
+module.exports = { isAdmin, buildPost, pem, appJwt, installationToken, commitPost, isPostPath, deletePost };

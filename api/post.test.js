@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { isAdmin, buildPost, pem, appJwt } = require("./post");
+const { isAdmin, buildPost, pem, appJwt, isPostPath, deletePost } = require("./post");
 
 const principal = roles => Buffer.from(JSON.stringify({ userRoles: roles })).toString("base64");
 
@@ -42,4 +42,26 @@ test("keys pasted without line breaks still sign", () => {
   for (const stored of [key, key.replace(/\n/g, " "), key.replace(/\n/g, "\\n")]) {
     assert.ok(appJwt(1, pem(stored)), JSON.stringify(stored.slice(0, 40)));
   }
+});
+
+test("only post files directly in _posts can be deleted", () => {
+  for (const ok of ["_posts/2026-12-12-welcome.md", "_posts/2026-01-02-Old_Post.markdown"]) assert.ok(isPostPath(ok), ok);
+  for (const bad of [undefined, "", "README.md", "_config.yml", "_posts/../README.md", "_posts/2026-12-12-x.md/../../a.md",
+    "_posts/sub/2026-12-12-x.md", "/_posts/2026-12-12-x.md", "_posts/2026-12-12-x.html", "_posts/welcome.md", "_posts/2026-12-12-a b.md"]) {
+    assert.ok(!isPostPath(bad), bad);
+  }
+});
+
+test("delete sends the file's current sha", async t => {
+  const calls = [];
+  t.mock.method(global, "fetch", async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || "GET", body: opts.body && JSON.parse(opts.body) });
+    return new Response(JSON.stringify({ sha: "abc123" }), { status: 200 });
+  });
+  await deletePost("_posts/2026-12-12-test.md", "tok");
+  assert.deepEqual(calls.map(c => [c.method, c.url]), [
+    ["GET", "https://api.github.com/repos/cagesellchen/oracleofalki/contents/_posts/2026-12-12-test.md"],
+    ["DELETE", "https://api.github.com/repos/cagesellchen/oracleofalki/contents/_posts/2026-12-12-test.md"],
+  ]);
+  assert.deepEqual(calls[1].body, { message: "Delete post: 2026-12-12-test.md", sha: "abc123" });
 });

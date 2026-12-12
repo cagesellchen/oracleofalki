@@ -4,14 +4,12 @@ layout: default
 <article class="post">
   <p><a class="back-link" href="{{ "/blog" | relative_url }}">&larr; All posts</a></p>
   <script>
-    // Came from the blog list: go back so the browser restores the reader's place.
-    document.currentScript.previousElementSibling.firstChild.addEventListener("click", e => {
-      const from = document.referrer && new URL(document.referrer);
-      if (from && from.origin === location.origin && from.pathname.replace(/\/$/, "") === e.currentTarget.pathname && history.length > 1) {
-        e.preventDefault();
-        history.back();
-      }
-    });
+    // Came from another page on this site: go back there so the browser restores the reader's place.
+    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+      const back = document.currentScript.previousElementSibling.firstChild;
+      back.textContent = "\u2190 Back";
+      back.addEventListener("click", e => { e.preventDefault(); history.back(); });
+    }
   </script>
   <header class="post-header">
     <h1 class="post-title">{{ page.title | escape }}</h1>
