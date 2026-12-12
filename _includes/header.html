@@ -1,12 +1,9 @@
 <header class="site-header" role="banner">
   <div class="wrapper">
-    <a class="site-title" rel="author" href="{{ "/" | relative_url }}">
-      <img src="{{ "/assets/logo.jpg" | relative_url }}" alt="" width="40" height="40">
-      {{ site.title | escape }}
-    </a>
+    <a class="site-title" rel="author" href="{{ "/" | relative_url }}">{{ site.title | escape }}</a>
     <nav class="site-nav">
       <a class="page-link" href="{{ "/" | relative_url }}">Home</a>
-      <a class="page-link" href="{{ "/blog.html" | relative_url }}">Blog</a>
+      <a class="page-link" href="{{ "/blog" | relative_url }}">Blog</a>
     </nav>
   </div>
 </header>

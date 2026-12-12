@@ -1,40 +1,96 @@
 {%- comment -%}
-Each post's comments live in a GitHub issue in this repo titled "Comments: <post title>".
-Readers comment on GitHub; this script shows them here using GitHub's public API.
+Comments are stored in Azure Table Storage by the /api/comments function (api/comments.js),
+which sanitizes the rich text before storing it.
 {%- endcomment -%}
 <section id="comments">
   <h2>Comments</h2>
   <div id="comment-list"><p>Loading comments&hellip;</p></div>
-  <p><a id="comment-link" href="https://github.com/{{ site.repository }}/issues/new?title={{ "Comments: " | append: page.title | url_encode }}">Leave a comment</a> (needs a free GitHub account)</p>
+  <p id="comments-paused" class="comments-banner" role="status" hidden>Commenting has been temporarily disabled.</p>
+  <form id="comment-form" hidden>
+    <h3>Join the conversation</h3>
+    <p><label>Name<br><input id="comment-name" required maxlength="60" autocomplete="name"></label></p>
+    <p id="comment-body-label">Comment</p>
+    <div class="comment-toolbar" role="toolbar" aria-label="Formatting">
+      <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">&bull; List</button>
+      <button type="button" data-cmd="formatBlock" data-arg="blockquote" aria-label="Quote">&ldquo; Quote</button>
+      <button type="button" data-cmd="createLink" aria-label="Link">Link</button>
+    </div>
+    <div id="comment-body" class="comment-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="comment-body-label" aria-describedby="comment-count"></div>
+    <p id="comment-count" class="comment-count">0 / 1000</p>
+    <!-- Spam trap: hidden from people, filled in by bots. -->
+    <p class="trap" aria-hidden="true"><label>Website <input id="comment-website" tabindex="-1" autocomplete="off"></label></p>
+    <p><button>Post comment</button></p>
+    <p id="comment-msg" role="status"></p>
+  </form>
 </section>
 <script>
-(async () => {
-  const api = "https://api.github.com/repos/{{ site.repository }}";
-  const title = {{ "Comments: " | append: page.title | jsonify }};
-  const list = document.getElementById("comment-list");
-  const show = (author, date, text) => {
+(() => {
+  const api = {{ "/api/comments" | relative_url | jsonify }};
+  const post = {{ page.url | jsonify }};
+  const $ = id => document.getElementById(id);
+  const list = $("comment-list");
+  const pause = () => { $("comment-form").hidden = true; $("comments-paused").hidden = false; };
+  const show = c => {
     const div = document.createElement("div");
     div.className = "comment";
     const meta = document.createElement("p");
     meta.className = "post-meta";
-    meta.textContent = `${author} · ${new Date(date).toLocaleDateString()}`;
-    const body = document.createElement("p");
-    body.style.whiteSpace = "pre-wrap";
-    body.textContent = text;
+    meta.textContent = `${c.name} · ${new Date(c.createdAt).toLocaleDateString()}`;
+    const body = document.createElement("div");
+    body.innerHTML = c.html; // Sanitized by the server.
     div.append(meta, body);
     list.append(div);
   };
-  try {
-    const issues = await (await fetch(`${api}/issues?state=open&per_page=100`)).json();
-    const issue = issues.find(i => i.title === title && !i.pull_request);
-    list.textContent = "";
-    if (!issue) return list.append("No comments yet. Be the first!");
-    document.getElementById("comment-link").href = issue.html_url;
-    if (issue.body) show(issue.user.login, issue.created_at, issue.body);
-    const comments = await (await fetch(`${api}/issues/${issue.number}/comments?per_page=100`)).json();
-    comments.forEach(c => show(c.user.login, c.created_at, c.body));
-  } catch {
-    list.textContent = "Comments couldn't be loaded right now.";
-  }
+
+  fetch(`${api}?post=${encodeURIComponent(post)}`).then(r => r.ok ? r.json() : Promise.reject())
+    .then(({ open, comments }) => {
+      list.textContent = comments.length ? "" : "No comments yet. Be the first!";
+      comments.forEach(show);
+      if (open) $("comment-form").hidden = false; else pause();
+    })
+    .catch(() => { list.textContent = "Comments couldn't be loaded right now."; });
+
+  document.querySelectorAll(".comment-toolbar button").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault()); // Keep the editor's selection.
+    b.addEventListener("click", () => {
+      const arg = b.dataset.cmd === "createLink" ? prompt("Link address (https://…)") : b.dataset.arg;
+      if (b.dataset.cmd !== "createLink" || arg) document.execCommand(b.dataset.cmd, false, arg);
+      $("comment-body").focus();
+    });
+  });
+
+  const MAX = 1000;
+  const length = () => $("comment-body").textContent.trim().length;
+  $("comment-body").addEventListener("input", () => {
+    $("comment-count").textContent = `${length()} / ${MAX}`;
+    $("comment-count").classList.toggle("over", length() > MAX);
+  });
+
+  $("comment-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = $("comment-msg");
+    if (length() > MAX) return msg.textContent = `Comments can be up to ${MAX} characters.`;
+    msg.textContent = "Posting…";
+    try {
+      const res = await fetch(api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ post, name: $("comment-name").value, html: $("comment-body").innerHTML, website: $("comment-website").value }),
+      });
+      if (res.status === 204) return msg.textContent = "";
+      const json = await res.json().catch(() => ({}));
+      if (json.closed) { msg.textContent = ""; return pause(); }
+      if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
+      if (!list.querySelector(".comment")) list.textContent = "";
+      show(json);
+      $("comment-body").innerHTML = "";
+      $("comment-count").textContent = `0 / ${MAX}`;
+      msg.textContent = "Thanks! Your comment is posted.";
+    } catch (err) {
+      msg.textContent = `Couldn't post: ${err.message}`;
+    }
+  });
 })();
 </script>

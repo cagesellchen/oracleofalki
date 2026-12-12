@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Blog
+permalink: /blog/
 ---
 <h1 class="page-heading">All posts</h1>
 {%- assign months = site.posts | group_by_exp: "post", "post.date | date: '%B %Y'" %}

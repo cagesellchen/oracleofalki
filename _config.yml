@@ -12,6 +12,8 @@ baseurl: /oracleofalki
 noindex: true
 repository: cagesellchen/oracleofalki
 timezone: America/Los_Angeles
+# Extensionless URLs, e.g. /blog/2026-12-12-welcome. The API builds the same URLs (api/post.js).
+permalink: /blog/:year-:month-:day-:title
 exclude:
   - README.md
   - api

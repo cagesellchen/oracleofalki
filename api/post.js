@@ -35,7 +35,7 @@ function buildPost(input, now = new Date()) {
   const stamp = `${date} ${p.hour}:${p.minute}:${p.second} ${p.timeZoneName.replace("GMT", "").replace(":", "")}`;
   return {
     path: `_posts/${date}-${slug}.md`,
-    url: `/${date.replaceAll("-", "/")}/${slug}.html`,
+    url: `/blog/${date}-${slug}`,
     title: t,
     content: `---\nlayout: post\ntitle: ${JSON.stringify(t)}\ndate: ${stamp}\n---\n${b}\n`,
   };

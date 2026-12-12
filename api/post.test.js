@@ -15,7 +15,7 @@ test("only the admin role is an admin", () => {
 test("post path is built server-side from a safe slug and Seattle date", () => {
   const post = buildPost({ title: " ../../Hello, Alki! ", body: "Hi\n" }, new Date("2026-12-13T05:00:00Z"));
   assert.equal(post.path, "_posts/2026-12-12-hello-alki.md");
-  assert.equal(post.url, "/2026/12/12/hello-alki.html");
+  assert.equal(post.url, "/blog/2026-12-12-hello-alki");
   assert.equal(post.content, '---\nlayout: post\ntitle: "../../Hello, Alki!"\ndate: 2026-12-12 21:00:00 -0800\n---\nHi\n');
   assert.match(buildPost({ title: "t", body: "x" }, new Date("2026-07-01T19:05:09Z")).content, /\ndate: 2026-07-01 12:05:09 -0700\n/);
   assert.match(buildPost({ title: "☕", body: "x" }).path, /-post\.md$/);

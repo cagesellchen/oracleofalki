@@ -17,17 +17,18 @@ $content-width: 960px;
 @import "minima";
 
 h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", Georgia, serif; color: $navy; }
+.plain { font-family: "Cinzel", Georgia, serif; }
 
 .site-header {
   border-top: 4px solid $gold;
   border-bottom: 1px solid rgba($navy, .12);
   background: #fff;
-  .wrapper { display: flex; align-items: center; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+  min-height: 0;
+  .wrapper { display: flex; align-items: center; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
 }
 .site-title, .site-title:visited {
-  display: flex; align-items: center; gap: 10px;
   line-height: 1.2; font-size: 22px; color: $navy;
-  img { border-radius: 50%; }
+  font-variant-ligatures: none;
 }
 .site-nav {
   float: none; position: static; border: 0; background: none; line-height: 1.2; margin-left: auto;
@@ -55,9 +56,13 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
 }
 
 .eyebrow { color: $gold; font-size: 14px; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 4px; }
-.featured, .recent { max-width: 42em; margin: 40px auto; }
+.featured { max-width: 42em; margin: 40px auto; }
 .featured h2 { font-size: 34px; margin-bottom: 4px; a { color: $navy; } }
-.recent { border-top: 1px solid rgba($navy, .12); padding-top: 20px; }
+.all-posts {
+  text-align: center; margin-bottom: 48px;
+  a { display: inline-block; padding: 10px 28px; border: 2px solid $gold; border-radius: 999px; color: $navy; font-family: "Cinzel", Georgia, serif; letter-spacing: .08em; }
+  a:hover { background: $gold; color: #fff; text-decoration: none; }
+}
 .post-list h3 { margin-bottom: 0; }
 
 .archive { display: grid; grid-template-columns: 200px 1fr; gap: 40px; align-items: start; }
@@ -81,4 +86,38 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
 }
 
 #title, #write > p > button { box-sizing: border-box; font: inherit; padding: 6px 12px; border: 1px solid rgba($navy, .3); border-radius: 4px; }
-#write > p > button { margin-top: 12px; background: $navy; color: #fff; cursor: pointer; }
+#write > p > button { background: $navy; color: #fff; cursor: pointer; }
+#write > p:not(.field-label), #body { margin-bottom: 24px; }
+.field-label { display: block; margin-bottom: 8px; padding-left: 10px; border-left: 3px solid $gold; font-family: "Cinzel", Georgia, serif; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 14px; color: $navy; }
+
+.tabs {
+  display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 2px solid rgba($navy, .15);
+  button { font: inherit; font-family: "Cinzel", Georgia, serif; padding: 8px 18px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: rgba($navy, .7); cursor: pointer; }
+  [aria-selected="true"] { color: $navy; border-bottom-color: $gold; }
+}
+.kill-switch {
+  padding: 14px 18px; margin-bottom: 24px; border: 2px solid $gold; border-radius: 6px; background: #fff;
+  label { font-size: 18px; } p { margin: 4px 0 0; font-size: 15px; color: rgba($navy, .7); } p:empty { display: none; }
+}
+.moderation {
+  display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: start;
+  @media (max-width: 700px) { grid-template-columns: 1fr; gap: 16px; }
+  nav button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 8px 10px; margin-bottom: 4px; border: 0; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; background: none; color: $navy; cursor: pointer; }
+  nav button[aria-current] { border-left-color: $gold; background: #fff; font-weight: 600; }
+  .count { min-width: 1.6em; padding: 0 6px; border-radius: 999px; background: rgba($navy, .1); font-size: 13px; text-align: center; align-self: center; }
+  h2 { margin-top: 0; font-size: 24px; a { color: $navy; } }
+  .comment { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba($navy, .1); blockquote { border-left-color: $gold; } }
+  .post-meta button { margin-left: 8px; font: inherit; font-size: 13px; padding: 1px 10px; border: 1px solid #b3261e; border-radius: 4px; background: none; color: #b3261e; cursor: pointer; }
+}
+
+#comments {
+  margin-top: 48px; border-top: 1px solid rgba($navy, .12); padding-top: 20px;
+  .comment { margin-bottom: 20px; blockquote { border-left-color: $gold; } }
+  input, .comment-editor { box-sizing: border-box; width: 100%; font: inherit; padding: 6px 12px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; }
+  .comment-editor { min-height: 120px; margin-top: 4px; }
+  .comment-count { margin: 4px 0 0; text-align: right; font-size: 14px; color: rgba($navy, .6); &.over { color: #b3261e; font-weight: 600; } }
+  .comment-toolbar button { font: inherit; font-size: 14px; padding: 2px 10px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; color: $navy; cursor: pointer; }
+  form > p > button { margin-top: 4px; font: inherit; padding: 6px 16px; border: 0; border-radius: 4px; background: $navy; color: #fff; cursor: pointer; }
+  .trap { position: absolute; left: -10000px; }
+}
+.comments-banner { padding: 12px 16px; border-left: 4px solid $gold; border-radius: 4px; background: rgba($gold, .15); color: $navy; }
