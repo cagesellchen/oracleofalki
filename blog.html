@@ -3,13 +3,29 @@ layout: default
 title: Blog
 ---
 <h1 class="page-heading">All posts</h1>
-<ul class="post-list">
-  {%- for post in site.posts %}
-  <li>
-    {% include post-meta.html post=post %}
-    <h3><a class="post-link" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
-    {{ post.excerpt }}
-  </li>
-  {%- endfor %}
-</ul>
-<p class="rss-subscribe">Subscribe <a href="{{ "/feed.xml" | relative_url }}">via RSS</a></p>
+{%- assign months = site.posts | group_by_exp: "post", "post.date | date: '%B %Y'" %}
+<div class="archive">
+  <nav class="months" aria-label="Posts by month">
+    <ul>
+      {%- for month in months %}
+      <li><a href="#{{ month.name | slugify }}">{{ month.name }}</a></li>
+      {%- endfor %}
+    </ul>
+  </nav>
+  <div>
+    {%- for month in months %}
+    <section id="{{ month.name | slugify }}">
+      <h2 class="month">{{ month.name }}</h2>
+      <ul class="post-list">
+        {%- for post in month.items %}
+        <li>
+          {% include post-meta.html post=post %}
+          <h3><a class="post-link" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
+          {{ post.excerpt }}
+        </li>
+        {%- endfor %}
+      </ul>
+    </section>
+    {%- endfor %}
+  </div>
+</div>

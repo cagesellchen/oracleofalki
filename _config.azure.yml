@@ -1,4 +1,6 @@
 # Layered over _config.yml by the Azure deploy workflow.
+# Switch to https://oracleofalki.com once the domain is connected.
+url: https://agreeable-tree-0955a191e.6.azurestaticapps.net
 baseurl: ""
 exclude:
   - README.md

@@ -4,10 +4,9 @@ theme: minima
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
-header_pages:
-  - blog.html
 # GitHub Pages serves cagesellchen.github.io/oracleofalki; the Azure build
 # overrides this with _config.azure.yml.
+url: https://cagesellchen.github.io
 baseurl: /oracleofalki
 # Keeps search engines away until launch day. Set to false to go public.
 noindex: true

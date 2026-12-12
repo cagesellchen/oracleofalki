@@ -1,16 +1,36 @@
 ---
 layout: default
 ---
+<section class="hero">
+  <img src="{{ "/assets/logo.jpg" | relative_url }}" alt="A seagull inside a crystal ball" width="220" height="220">
+  <h1>{{ site.title }}</h1>
+  <p>Welcome to The Oracle of Alki: the musings of West Seattle's resident philosopher, gathered by the shore. Come to read, to think, to wonder, and to debate.</p>
+  <p><em>Be the community you wish to see.</em></p>
+</section>
+
 {%- assign post = site.posts.first -%}
 {%- if post -%}
-<article class="post">
-  <header class="post-header">
-    <h1 class="post-title"><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h1>
-    {% include post-meta.html post=post %}
-  </header>
+<article class="featured">
+  <p class="eyebrow">Latest musing</p>
+  <h2><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h2>
+  {% include post-meta.html post=post %}
   <div class="post-content">{{ post.content }}</div>
   <p><a href="{{ post.url | relative_url }}#comments">Read the comments and join the conversation &rarr;</a></p>
 </article>
+{%- if site.posts.size > 1 %}
+<section class="recent">
+  <h2>More musings</h2>
+  <ul class="post-list">
+    {%- for post in site.posts offset: 1 limit: 3 %}
+    <li>
+      {% include post-meta.html post=post %}
+      <h3><a class="post-link" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h3>
+    </li>
+    {%- endfor %}
+  </ul>
+  <p><a href="{{ "/blog.html" | relative_url }}">All posts &rarr;</a></p>
+</section>
+{%- endif %}
 {%- else -%}
-<p>The Oracle is still gathering thoughts. Check back soon.</p>
+<p class="featured">The Oracle is still gathering thoughts. Check back soon.</p>
 {%- endif -%}

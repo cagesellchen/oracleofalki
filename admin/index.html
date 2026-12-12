@@ -7,21 +7,31 @@ title: Write a post
 
 <form id="write">
   <p><label>Title<br><input id="title" required maxlength="150" style="width:100%"></label></p>
-  <p><label>Post (blank line between paragraphs; <code>**bold**</code>, <code>*italic*</code>)<br>
-    <textarea id="body" required rows="18" style="width:100%"></textarea></label></p>
+  <p id="body-label">Post</p>
+  <div id="body" aria-labelledby="body-label"></div>
   <p><button>Publish</button></p>
   <p id="write-msg" role="status"></p>
 </form>
 
+<!-- Toast UI Editor 3.2.2 (MIT), copied from uicdn.toast.com/editor/3.2.2/. -->
+<link rel="stylesheet" href="/admin/toastui/toastui-editor.min.css">
+<script src="/admin/toastui/toastui-editor-all.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// WYSIWYG editing that saves markdown, so posts stay markdown.
+const editor = new toastui.Editor({
+  el: $("body"),
+  height: "460px",
+  initialEditType: "wysiwyg",
+  usageStatistics: false,
+  toolbarItems: [["heading", "bold", "italic"], ["ul", "ol", "quote"], ["link"]],
+  initialValue: localStorage.getItem("oracle-draft") || "",
+  events: { change: () => localStorage.setItem("oracle-draft", editor.getMarkdown()) },
+});
 
 fetch("/.auth/me").then(r => r.json()).then(({ clientPrincipal }) => {
   $("who").textContent = clientPrincipal ? clientPrincipal.userDetails : "nobody";
 });
-
-$("body").value = localStorage.getItem("oracle-draft") || "";
-$("body").addEventListener("input", () => localStorage.setItem("oracle-draft", $("body").value));
 
 $("write").addEventListener("submit", async e => {
   e.preventDefault();
@@ -30,14 +40,15 @@ $("write").addEventListener("submit", async e => {
     const res = await fetch("/api/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: $("title").value, body: $("body").value }),
+      body: JSON.stringify({ title: $("title").value, body: editor.getMarkdown() }),
       redirect: "manual",
     });
     // Signed out: reloading sends the browser through sign-in; the draft is kept.
     if (res.type === "opaqueredirect" || res.status === 401) return location.reload();
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
-    $("title").value = $("body").value = "";
+    $("title").value = "";
+    editor.setMarkdown("");
     localStorage.removeItem("oracle-draft");
     const link = document.createElement("a");
     link.href = json.url;
