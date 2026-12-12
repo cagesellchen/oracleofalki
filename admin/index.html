@@ -3,25 +3,113 @@ layout: default
 title: Write a post
 ---
 <h1>Write a post</h1>
-<p>Write below, then press <strong>Publish</strong>. GitHub opens with your post filled in; sign in if asked and press <strong>Commit changes</strong>. The site updates within a couple of minutes. Only people with access to the site's repository can publish.</p>
-<form id="write">
+
+<form id="unlock" hidden>
+  <p><label>Password<br><input id="password" type="password" required autocomplete="current-password"></label></p>
+  <p><button>Unlock</button> <span id="unlock-msg" role="status"></span></p>
+</form>
+
+<form id="setup" hidden>
+  <p>One-time setup. Paste a fine-grained GitHub token that has <em>Contents: Read and write</em> on <code>{{ site.repo }}</code> only, then choose the password that unlocks this page. Use a long passphrase: the encrypted token is stored publicly in the repo.</p>
+  <p><label>GitHub token<br><input id="token" required autocomplete="off" style="width:100%"></label></p>
+  <p><label>New password (12+ characters)<br><input id="new-password" type="password" required minlength="12" autocomplete="new-password"></label></p>
+  <p><button>Save</button> <span id="setup-msg" role="status"></span></p>
+</form>
+
+<form id="write" hidden>
   <p><label>Title<br><input id="title" required style="width:100%"></label></p>
   <p><label>Post (blank line between paragraphs; <code>**bold**</code>, <code>*italic*</code>)<br>
     <textarea id="body" required rows="18" style="width:100%"></textarea></label></p>
-  <p><button>Publish</button></p>
+  <p><button>Publish</button> <button type="button" id="lock">Lock</button></p>
+  <p id="write-msg" role="status"></p>
 </form>
-<p>To edit or delete a post, open it in the <a href="https://github.com/{{ site.repo }}/tree/main/_posts">posts folder</a> and use the pencil or trash icon.</p>
+
 <script>
-document.getElementById("write").addEventListener("submit", async e => {
+const repo = "{{ site.repo }}";
+const keyPath = "admin/key.json";
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const b64 = bytes => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const show = id => ["unlock", "setup", "write"].forEach(f => $(f).hidden = f !== id);
+let token = localStorage.getItem("oracle-token");
+
+async function deriveKey(password, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function gh(path, auth, options = {}) {
+  const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`,
+    { ...options, headers: { Authorization: `Bearer ${auth}`, Accept: "application/vnd.github+json" } });
+  const json = await res.json();
+  if (!res.ok) throw Object.assign(new Error(json.message), { status: res.status });
+  return json;
+}
+
+$("unlock").addEventListener("submit", async e => {
   e.preventDefault();
-  const title = document.getElementById("title").value.trim();
-  const body = document.getElementById("body").value.trim();
+  $("unlock-msg").textContent = "Unlocking…";
+  try {
+    const res = await fetch("{{ '/admin/key.json' | relative_url }}", { cache: "no-store" });
+    if (!res.ok) throw new Error("This page hasn't been set up yet.");
+    const { salt, iv, data } = await res.json();
+    const key = await deriveKey($("password").value, unb64(salt));
+    token = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, key, unb64(data)));
+    localStorage.setItem("oracle-token", token);
+    $("password").value = $("unlock-msg").textContent = "";
+    show("write");
+  } catch (err) {
+    $("unlock-msg").textContent = err.name === "OperationError" ? "Wrong password." : err.message;
+  }
+});
+
+$("setup").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("setup-msg").textContent = "Saving…";
+  const newToken = $("token").value.trim();
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey($("new-password").value, salt);
+    const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(newToken)));
+    const content = b64(enc.encode(JSON.stringify({ salt: b64(salt), iv: b64(iv), data: b64(data) })));
+    const sha = await gh(keyPath, newToken).then(f => f.sha, () => undefined);
+    await gh(keyPath, newToken, { method: "PUT", body: JSON.stringify({ message: "Set admin password", content, sha }) });
+    $("setup-msg").textContent = "Saved. The password works in a minute or two, once the site updates.";
+    $("token").value = $("new-password").value = "";
+  } catch (err) {
+    $("setup-msg").textContent = `Couldn't save: ${err.message}`;
+  }
+});
+
+$("body").value = localStorage.getItem("oracle-draft") || "";
+$("body").addEventListener("input", () => localStorage.setItem("oracle-draft", $("body").value));
+
+$("write").addEventListener("submit", async e => {
+  e.preventDefault();
+  const title = $("title").value.trim();
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "post";
   const date = new Date().toLocaleDateString("en-CA");
-  const value = `---\nlayout: post\ntitle: ${JSON.stringify(title)}\n---\n${body}\n`;
-  // Very long posts can exceed URL limits, so the text also goes on the clipboard to paste in.
-  try { await navigator.clipboard.writeText(value); } catch {}
-  const params = new URLSearchParams({ filename: `_posts/${date}-${slug}.md`, value });
-  window.open(`https://github.com/{{ site.repo }}/new/main?${params}`, "_blank");
+  const value = `---\nlayout: post\ntitle: ${JSON.stringify(title)}\n---\n${$("body").value.trim()}\n`;
+  $("write-msg").textContent = "Publishing…";
+  try {
+    await gh(`_posts/${date}-${slug}.md`, token,
+      { method: "PUT", body: JSON.stringify({ message: `Post: ${title}`, content: b64(enc.encode(value)) }) });
+    const url = `{{ site.baseurl }}/${date.replaceAll("-", "/")}/${slug}.html`;
+    $("write-msg").innerHTML = `Published! It will be <a href="${url}">live here</a> in a minute or two.`;
+    $("title").value = $("body").value = "";
+    localStorage.removeItem("oracle-draft");
+  } catch (err) {
+    if (err.status === 401) { $("lock").click(); $("unlock-msg").textContent = "Please unlock again."; return; }
+    $("write-msg").textContent = err.status === 422
+      ? "There's already a post with that title today. Try a different title."
+      : `Couldn't publish: ${err.message}`;
+  }
 });
+
+$("lock").addEventListener("click", () => { localStorage.removeItem("oracle-token"); token = null; show("unlock"); });
+
+show(token ? "write" : location.search === "?setup" ? "setup" : "unlock");
 </script>
