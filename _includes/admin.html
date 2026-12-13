@@ -3,6 +3,13 @@
 
 <div id="admin-error" class="comments-banner error-banner" role="alert" hidden><span></span> <button type="button" aria-label="Dismiss">×</button></div>
 
+<dialog id="confirm-delete" class="confirm-dialog" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <button value="cancel" autofocus>Cancel</button> <button value="delete" class="danger">Delete</button>
+  </form>
+</dialog>
+
 <div class="tabs" role="tablist">
   <button role="tab" id="tab-write" aria-controls="write" aria-selected="true">Create Post</button>
   <button role="tab" id="tab-posts" aria-controls="manage-posts" aria-selected="false">Posts</button>
@@ -46,6 +53,14 @@ function fail(text, status) {
   $("admin-error").hidden = false;
 }
 const clearError = () => { $("admin-error").hidden = true; };
+// Resolves true only when Delete is clicked; Cancel and Esc resolve false.
+function confirmDelete(text) {
+  const dialog = $("confirm-delete");
+  $("confirm-text").textContent = text;
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "delete"), { once: true }));
+}
 $("admin-error").querySelector("button").addEventListener("click", clearError);
 function showTab(tab) {
   for (const t of document.querySelectorAll("[role=tab]")) {
@@ -173,7 +188,7 @@ function renderComments() {
     const del = document.createElement("button");
     del.textContent = "Delete";
     del.addEventListener("click", async () => {
-      if (!confirm(`Delete ${c.name}'s comment?`)) return;
+      if (!await confirmDelete(`Delete ${c.name}'s comment?`)) return;
       clearError();
       try {
         await api(`/api/comments?post=${encodeURIComponent(c.post)}&id=${encodeURIComponent(c.id)}`, { method: "DELETE" });
@@ -223,7 +238,7 @@ $("post-list").replaceChildren(...(posts.length ? [] : ["No posts yet."]), ...po
   const del = document.createElement("button");
   del.textContent = "Delete";
   del.addEventListener("click", async () => {
-    if (!confirm(`Delete "${p.title}"? This removes it from the site.`)) return;
+    if (!await confirmDelete(`Delete "${p.title}"? This removes it from the site.`)) return;
     del.disabled = true;
     clearError();
     $("posts-msg").textContent = `Deleting "${p.title}"…`;

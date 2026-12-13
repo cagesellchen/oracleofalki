@@ -135,3 +135,11 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
   button { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
   &[hidden] { display: none; }
 }
+.confirm-dialog {
+  max-width: 420px; padding: 24px; border: 0; border-top: 4px solid #b3261e; border-radius: 6px; color: $navy; box-shadow: 0 12px 40px rgba($navy, .3);
+  &::backdrop { background: rgba($navy, .45); }
+  p { margin: 0 0 20px; font-size: 18px; text-align: left; }
+  form { text-align: right; }
+  button { font: inherit; font-size: 15px; padding: 6px 16px; margin-left: 8px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; color: $navy; cursor: pointer; }
+  .danger { border-color: #b3261e; background: #b3261e; color: #fff; font-weight: 600; }
+}
