@@ -143,8 +143,10 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
   }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+// A banner with its action (Dismiss, Cancel) at the right end.
+.banner-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .dismissible {
-  position: sticky; top: 8px; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  position: sticky; top: 8px; z-index: 10;
   button { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
 }
 .confirm-dialog {

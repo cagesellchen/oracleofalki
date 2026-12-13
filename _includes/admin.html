@@ -1,7 +1,7 @@
 <h1>Admin</h1>
 <p>Signed in as <span id="who">…</span>. <a href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a></p>
 
-<div id="admin-error" class="banner error dismissible" role="alert" hidden><span></span> <button type="button" aria-label="Dismiss">×</button></div>
+<div id="admin-error" class="banner banner-row error dismissible" role="alert" hidden><span></span> <button type="button" aria-label="Dismiss">×</button></div>
 
 <dialog id="confirm-delete" class="confirm-dialog" aria-labelledby="confirm-text">
   <form method="dialog">
@@ -17,7 +17,7 @@
 </div>
 
 <form id="write" role="tabpanel" aria-labelledby="tab-write">
-  <p id="editing" class="banner" hidden>Editing: <strong></strong> <button type="button">Cancel</button></p>
+  <p id="editing" class="banner banner-row" hidden><span>Editing: <strong></strong></span> <button type="button">Cancel</button></p>
   <p><label><span class="field-label">Title</span><input id="title" required maxlength="150" style="width:100%"></label></p>
   <p id="body-label" class="field-label">Post</p>
   <div id="body" aria-labelledby="body-label"></div>
