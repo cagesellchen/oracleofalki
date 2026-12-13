@@ -8,16 +8,9 @@ which sanitizes the rich text before storing it.
   <p id="comments-paused" class="banner" role="status" hidden>Commenting has been temporarily disabled.</p>
   <form id="comment-form" hidden>
     <h3>Join the conversation</h3>
-    <p><label>Name<br><input id="comment-name" required maxlength="60" autocomplete="name"></label></p>
-    <p id="comment-body-label">Comment</p>
-    <div class="comment-toolbar" role="toolbar" aria-label="Formatting">
-      <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>
-      <button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button>
-      <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">&bull; List</button>
-      <button type="button" data-cmd="formatBlock" data-arg="blockquote" aria-label="Quote">&ldquo; Quote</button>
-      <button type="button" data-cmd="createLink" aria-label="Link">Link</button>
-    </div>
-    <div id="comment-body" class="comment-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="comment-body-label" aria-describedby="comment-count"></div>
+    <p><label><span class="field-label">Name</span><input id="comment-name" required maxlength="60" autocomplete="name"></label></p>
+    <p id="comment-body-label" class="field-label">Comment</p>
+    <div id="comment-body" aria-labelledby="comment-body-label"></div>
     <p id="comment-count" class="comment-count">0 / 1000</p>
     <!-- Spam trap: hidden from people, filled in by bots. -->
     <p class="trap" aria-hidden="true"><label>Website <input id="comment-website" tabindex="-1" autocomplete="off"></label></p>
@@ -26,6 +19,9 @@ which sanitizes the rich text before storing it.
     <p id="comment-error" class="banner error" role="alert"></p>
   </form>
 </section>
+<!-- Toast UI Editor 3.2.2 (MIT), the same editor admins write posts with. -->
+<link rel="stylesheet" href="{{ "/assets/toastui/toastui-editor.min.css" | relative_url }}">
+<script src="{{ "/assets/toastui/toastui-editor-all.min.js" | relative_url }}"></script>
 <script>
 (() => {
   const api = {{ "/api/comments" | relative_url | jsonify }};
@@ -33,6 +29,7 @@ which sanitizes the rich text before storing it.
   const $ = id => document.getElementById(id);
   const list = $("comment-list");
   const pause = () => { $("comment-form").hidden = true; $("comments-paused").hidden = false; };
+{% include comment-html.js %}
   const show = c => {
     const div = document.createElement("div");
     div.className = "comment";
@@ -40,7 +37,7 @@ which sanitizes the rich text before storing it.
     meta.className = "post-meta";
     meta.textContent = `${c.name} · ${new Date(c.createdAt).toLocaleDateString()}`;
     const body = document.createElement("div");
-    body.innerHTML = c.html; // Sanitized by the server.
+    body.append(...cleanComment(c.html));
     div.append(meta, body);
     list.append(div);
   };
@@ -57,21 +54,32 @@ which sanitizes the rich text before storing it.
       list.replaceChildren(error);
     });
 
-  document.querySelectorAll(".comment-toolbar button").forEach(b => {
-    b.addEventListener("mousedown", e => e.preventDefault()); // Keep the editor's selection.
-    b.addEventListener("click", () => {
-      const arg = b.dataset.cmd === "createLink" ? prompt("Link address (https://…)") : b.dataset.arg;
-      if (b.dataset.cmd !== "createLink" || arg) document.execCommand(b.dataset.cmd, false, arg);
-      $("comment-body").focus();
-    });
-  });
-
   const MAX = 1000;
-  const length = () => $("comment-body").textContent.trim().length;
-  $("comment-body").addEventListener("input", () => {
-    $("comment-count").textContent = `${length()} / ${MAX}`;
-    $("comment-count").classList.toggle("over", length() > MAX);
+  const length = () => editor.getEditorElements().wwEditor.textContent.trim().length;
+  const editor = new toastui.Editor({
+    el: $("comment-body"),
+    height: "220px",
+    initialEditType: "wysiwyg",
+    hideModeSwitch: true,
+    usageStatistics: false,
+    toolbarItems: [["bold", "italic"], ["ul", "ol", "quote"], ["link"]],
+    events: {
+      change: () => {
+        $("comment-count").textContent = `${length()} / ${MAX}`;
+        $("comment-count").classList.toggle("over", length() > MAX);
+      },
+    },
+    hooks: { addImageBlobHook: () => {} }, // Comments can't include images.
   });
+  // Pasted or dropped content with images comes in as plain text instead.
+  const noImages = (e, data) => {
+    if (!data || !(data.files.length || /<img/i.test(data.getData("text/html")))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "paste") editor.insertText(data.getData("text/plain"));
+  };
+  $("comment-body").addEventListener("paste", e => noImages(e, e.clipboardData), true);
+  $("comment-body").addEventListener("drop", e => noImages(e, e.dataTransfer), true);
 
   $("comment-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -85,7 +93,7 @@ which sanitizes the rich text before storing it.
       const res = await fetch(api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ post, name: $("comment-name").value, html: $("comment-body").innerHTML, website: $("comment-website").value }),
+        body: JSON.stringify({ post, name: $("comment-name").value, html: editor.getHTML(), website: $("comment-website").value }),
       });
       if (res.status === 204) return say("");
       const json = await res.json().catch(() => ({}));
@@ -93,8 +101,7 @@ which sanitizes the rich text before storing it.
       if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
       if (!list.querySelector(".comment")) list.textContent = "";
       show(json);
-      $("comment-body").innerHTML = "";
-      $("comment-count").textContent = `0 / ${MAX}`;
+      editor.setMarkdown("");
       say("Thanks! Your comment is posted.");
     } catch (err) {
       say("");

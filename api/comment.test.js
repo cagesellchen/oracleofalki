@@ -15,6 +15,28 @@ test("buildComment keeps safe formatting and strips scripts, handlers and bad li
   assert.equal(c.html, `<p><b>Hi</b> <a rel="nofollow ugc noopener" target="_blank">bad</a> <a href="https://ex.com" rel="nofollow ugc noopener" target="_blank">ok</a></p>`);
 });
 
+test("buildComment keeps the editor's formatting", () => {
+  const html = `<p><strong>b</strong> <em>i</em> <del>s</del> <code>c</code></p><ul><li><p>one</p></li></ul><ol><li>two</li></ol><blockquote><p>q</p></blockquote><pre><code>x</code></pre>`;
+  assert.equal(buildComment({ post, name: "A", html }).html, html);
+});
+
+test("buildComment turns headings into paragraphs and drops other formatting", () => {
+  assert.equal(buildComment({ post, name: "A", html: `<h1>Big</h1><p><u>under</u> <span>s</span></p>` }).html, `<p>Big</p><p>under s</p>`);
+});
+
+test("buildComment strips XSS payloads", () => {
+  const payloads = [
+    `<img src=x onerror=alert(1)>`, `<svg onload=alert(1)>`, `<iframe src="https://ex.com"></iframe>`, `<style>p{}</style>`,
+    `<a href="javascript:alert(1)">`, `<a href=" JaVaScRiPt:alert(1)">`, `<a href="data:text/html,<script>alert(1)</script>">`,
+    `<a href="mailto:a@b.c">`, `<p style="x" onmouseover="alert(1)" class="c">`, `<math><mi xlink:href="javascript:alert(1)">`,
+    `<scr<script>ipt>alert(1)</script>`, `<form action="https://ex.com"><input></form>`,
+  ];
+  for (const p of payloads) {
+    const { html } = buildComment({ post, name: "A", html: `${p}ok` });
+    assert.doesNotMatch(html, /<(img|svg|iframe|style|script|form|input|math)|on\w+=|javascript:|data:|mailto:|style=|class=/i, p);
+  }
+});
+
 test("buildComment rejects bad input", () => {
   assert.ok(buildComment({ post: "/blog/../x", name: "A", html: "hi" }).error);
   assert.ok(buildComment({ post, name: "", html: "hi" }).error);

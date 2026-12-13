@@ -42,10 +42,11 @@
 </section>
 
 <!-- Toast UI Editor 3.2.2 (MIT), copied from uicdn.toast.com/editor/3.2.2/. -->
-<link rel="stylesheet" href="/admin/toastui/toastui-editor.min.css">
-<script src="/admin/toastui/toastui-editor-all.min.js"></script>
+<link rel="stylesheet" href="/assets/toastui/toastui-editor.min.css">
+<script src="/assets/toastui/toastui-editor-all.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+{% include comment-html.js %}
 // Updates go in the gold status banners (with a spinner while busy); errors go to the one red banner, which the next action clears.
 function say(el, text, busy = false) {
   el.classList.toggle("busy", busy);
@@ -205,7 +206,7 @@ function renderComments() {
     });
     meta.append(`${c.name} · ${new Date(c.createdAt).toLocaleString()} `, del);
     const body = document.createElement("div");
-    body.innerHTML = c.html; // Sanitized by the server.
+    body.append(...cleanComment(c.html));
     div.append(meta, body);
     return div;
   }));

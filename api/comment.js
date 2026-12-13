@@ -10,10 +10,15 @@ const MAX_HTML = 20_000;
 const POST_URL = /^\/blog\/\d{4}-\d{2}-\d{2}-[\w-]{1,100}$/;
 
 const SANITIZE = {
-  allowedTags: ["p", "div", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "blockquote", "a"],
+  // What the comment editor produces (_includes/comment-html.js keeps the same list); no images, styles or scripts.
+  allowedTags: ["p", "div", "br", "strong", "b", "em", "i", "s", "del", "code", "pre", "ul", "ol", "li", "blockquote", "a"],
   allowedAttributes: { a: ["href", "rel", "target"] }, // rel and target are always overwritten below.
-  allowedSchemes: ["http", "https", "mailto"],
-  transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "nofollow ugc noopener", target: "_blank" }) },
+  allowedSchemes: ["http", "https"],
+  transformTags: {
+    a: sanitizeHtml.simpleTransform("a", { rel: "nofollow ugc noopener", target: "_blank" }),
+    // Pasted headings keep their text as plain paragraphs.
+    ...Object.fromEntries(["h1", "h2", "h3", "h4", "h5", "h6"].map(h => [h, "p"])),
+  },
 };
 
 // Table keys can't contain "/", so the post URL is stored with "_" instead.

@@ -106,7 +106,7 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
   nav button[aria-current] { border-left-color: $gold; background: #fff; font-weight: 600; }
   .count { min-width: 1.6em; padding: 0 6px; border-radius: 999px; background: rgba($navy, .1); font-size: 13px; text-align: center; align-self: center; }
   h2 { margin-top: 0; font-size: 24px; a { color: $navy; } }
-  .comment { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba($navy, .1); blockquote { border-left-color: $gold; } }
+  .comment { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba($navy, .1); }
   .post-meta button { margin-left: 8px; }
 }
 .moderation .post-meta button, .post-list-admin button { font: inherit; font-size: 13px; padding: 1px 10px; border: 1px solid #b3261e; border-radius: 4px; background: none; color: #b3261e; cursor: pointer; }
@@ -117,13 +117,13 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
   a { flex: 1; color: $navy; font-weight: 600; }
   .post-meta { font-size: 14px; }
 }
+// Comment text, on posts and in admin moderation.
+.comment { blockquote { border-left-color: $gold; } }
 #comments {
   margin-top: 48px; border-top: 1px solid rgba($navy, .12); padding-top: 20px;
-  .comment { margin-bottom: 20px; blockquote { border-left-color: $gold; } }
-  input, .comment-editor { box-sizing: border-box; width: 100%; font: inherit; padding: 6px 12px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; }
-  .comment-editor { min-height: 120px; margin-top: 4px; }
+  .comment { margin-bottom: 20px; }
+  #comment-name { box-sizing: border-box; width: 100%; font: inherit; padding: 6px 12px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; }
   .comment-count { margin: 4px 0 0; text-align: right; font-size: 14px; color: rgba($navy, .6); &.over { color: #b3261e; font-weight: 600; } }
-  .comment-toolbar button { font: inherit; font-size: 14px; padding: 2px 10px; border: 1px solid rgba($navy, .3); border-radius: 4px; background: #fff; color: $navy; cursor: pointer; }
   form > p > button { margin-top: 4px; font: inherit; padding: 6px 16px; border: 0; border-radius: 4px; background: $navy; color: #fff; cursor: pointer; }
   .trap { position: absolute; left: -10000px; }
 }
