@@ -1,7 +1,7 @@
 <h1>Admin</h1>
 <p>Signed in as <span id="who">…</span>. <a href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a></p>
 
-<div id="admin-error" class="comments-banner error-banner" role="alert" hidden><span></span> <button type="button" aria-label="Dismiss">×</button></div>
+<div id="admin-error" class="banner error dismissible" role="alert" hidden><span></span> <button type="button" aria-label="Dismiss">×</button></div>
 
 <dialog id="confirm-delete" class="confirm-dialog" aria-labelledby="confirm-text">
   <form method="dialog">
@@ -21,11 +21,11 @@
   <p id="body-label" class="field-label">Post</p>
   <div id="body" aria-labelledby="body-label"></div>
   <p><button id="publish">Publish</button></p>
-  <p id="write-msg" role="status"></p>
+  <p id="write-msg" class="banner" role="status"></p>
 </form>
 
 <section id="manage-posts" role="tabpanel" aria-labelledby="tab-posts" hidden>
-  <p id="posts-msg" role="status"></p>
+  <p id="posts-msg" class="banner" role="status"></p>
   <ul id="post-list" class="post-list-admin"></ul>
 </section>
 
@@ -33,11 +33,11 @@
   <div class="kill-switch">
     <label><input type="checkbox" id="comments-open" checked disabled> <strong>Allow new comments</strong></label>
     <p>Uncheck to stop new comments on every post straight away. Existing comments stay visible.</p>
-    <p id="comments-msg" role="status"></p>
   </div>
+  <p id="comments-msg" class="banner" role="status"></p>
   <div class="moderation">
     <nav id="comment-posts" aria-label="Posts"></nav>
-    <div id="admin-comments"><p>Loading&hellip;</p></div>
+    <div id="admin-comments"><p class="banner busy" role="status">Loading comments&hellip;</p></div>
   </div>
 </section>
 
@@ -46,9 +46,13 @@
 <script src="/admin/toastui/toastui-editor-all.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-// Errors go to one banner; starting another action clears it.
+// Updates go in the gold status banners (with a spinner while busy); errors go to the one red banner, which the next action clears.
+function say(el, text, busy = false) {
+  el.classList.toggle("busy", busy);
+  el.replaceChildren(...[].concat(text));
+}
 function fail(text, status) {
-  if (status) status.textContent = "";
+  if (status) say(status, "");
   $("admin-error").firstElementChild.textContent = text;
   $("admin-error").hidden = false;
 }
@@ -93,13 +97,13 @@ const editor = new toastui.Editor({
       const publish = $("publish");
       publish.disabled = true;
       clearError();
-      $("write-msg").textContent = "Uploading image…";
+      say($("write-msg"), "Uploading image…", true);
       try {
         const res = await fetch("/api/images", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
         insert(json.url);
-        $("write-msg").textContent = "";
+        say($("write-msg"), "");
       } catch (err) {
         fail(`Couldn't upload: ${err.message}`, $("write-msg"));
       } finally {
@@ -116,7 +120,7 @@ fetch("/.auth/me").then(r => r.json()).then(({ clientPrincipal }) => {
 $("write").addEventListener("submit", async e => {
   e.preventDefault();
   clearError();
-  $("write-msg").textContent = "Publishing…";
+  say($("write-msg"), "Publishing…", true);
   try {
     const res = await fetch("/api/publish", {
       method: "POST",
@@ -134,13 +138,13 @@ $("write").addEventListener("submit", async e => {
     const link = document.createElement("a");
     link.href = json.url;
     link.textContent = "Read it here";
-    $("write-msg").textContent = "Publishing… usually under a minute.";
+    say($("write-msg"), "Publishing… usually under a minute.", true);
     // The post is committed; wait for the deploy to serve it.
     for (const end = Date.now() + 180_000; Date.now() < end; await new Promise(r => setTimeout(r, 3000))) {
       const live = await fetch(json.url, { method: "HEAD", cache: "no-store" }).then(r => r.status === 200, () => false);
-      if (live) return $("write-msg").replaceChildren("Live! ", link);
+      if (live) return say($("write-msg"), ["Live! ", link]);
     }
-    $("write-msg").replaceChildren("Still deploying. It'll be up shortly: ", link);
+    say($("write-msg"), ["Still deploying. It'll be up shortly: ", link]);
   } catch (err) {
     fail(`Couldn't publish: ${err.message}`, $("write-msg"));
   }
@@ -194,6 +198,7 @@ function renderComments() {
         await api(`/api/comments?post=${encodeURIComponent(c.post)}&id=${encodeURIComponent(c.id)}`, { method: "DELETE" });
         all = all.filter(x => x !== c);
         renderPosts();
+        say($("comments-msg"), `Deleted ${c.name}'s comment.`);
       } catch (err) {
         fail(`Couldn't delete the comment: ${err.message}`, $("comments-msg"));
       }
@@ -223,7 +228,7 @@ $("comments-open").addEventListener("change", async e => {
   clearError();
   try {
     await api("/api/comments/settings", { method: "PUT", body: JSON.stringify({ open }) });
-    $("comments-msg").textContent = open ? "Comments are open." : "Comments are turned off.";
+    say($("comments-msg"), open ? "Comments are open." : "Comments are turned off.");
   } catch (err) {
     e.target.checked = !open;
     fail(`Couldn't change the comments setting: ${err.message}`, $("comments-msg"));
@@ -241,18 +246,23 @@ $("post-list").replaceChildren(...(posts.length ? [] : ["No posts yet."]), ...po
     if (!await confirmDelete(`Delete "${p.title}"? This removes it from the site.`)) return;
     del.disabled = true;
     clearError();
-    $("posts-msg").textContent = `Deleting "${p.title}"…`;
+    const msg = $("posts-msg");
+    say(msg, `Deleting "${p.title}"…`, true);
     try {
       await api(`/api/posts?path=${encodeURIComponent(p.path)}`, { method: "DELETE" });
       li.remove();
-      $("posts-msg").textContent = `Deleted "${p.title}". Removing it from the site, usually under a minute…`;
+      say(msg, `Deleted "${p.title}". Removing it from the site, usually under a minute…`, true);
       for (const end = Date.now() + 180_000; Date.now() < end; await wait(3000)) {
         const gone = await fetch(p.url, { method: "HEAD", cache: "no-store" }).then(r => r.status === 404, () => false);
-        if (gone) return $("posts-msg").textContent = `"${p.title}" is gone from the site.`;
+        if (gone) {
+          const done = `"${p.title}" is gone from the site.`;
+          say(msg, done);
+          return setTimeout(() => msg.textContent === done && say(msg, ""), 5000);
+        }
       }
-      $("posts-msg").textContent = `Deleted "${p.title}". The site is still updating; it'll disappear shortly.`;
+      say(msg, `Deleted "${p.title}". The site is still updating; it'll disappear shortly.`);
     } catch (err) {
-      fail(`Couldn't delete "${p.title}": ${err.message}`, $("posts-msg"));
+      fail(`Couldn't delete "${p.title}": ${err.message}`, msg);
       del.disabled = false;
     }
   });

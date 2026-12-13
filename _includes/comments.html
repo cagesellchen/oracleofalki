@@ -4,8 +4,8 @@ which sanitizes the rich text before storing it.
 {%- endcomment -%}
 <section id="comments">
   <h2>Comments</h2>
-  <div id="comment-list"><p>Loading comments&hellip;</p></div>
-  <p id="comments-paused" class="comments-banner" role="status" hidden>Commenting has been temporarily disabled.</p>
+  <div id="comment-list"><p class="banner busy" role="status">Loading comments&hellip;</p></div>
+  <p id="comments-paused" class="banner" role="status" hidden>Commenting has been temporarily disabled.</p>
   <form id="comment-form" hidden>
     <h3>Join the conversation</h3>
     <p><label>Name<br><input id="comment-name" required maxlength="60" autocomplete="name"></label></p>
@@ -22,7 +22,8 @@ which sanitizes the rich text before storing it.
     <!-- Spam trap: hidden from people, filled in by bots. -->
     <p class="trap" aria-hidden="true"><label>Website <input id="comment-website" tabindex="-1" autocomplete="off"></label></p>
     <p><button>Post comment</button></p>
-    <p id="comment-msg" role="status"></p>
+    <p id="comment-msg" class="banner" role="status"></p>
+    <p id="comment-error" class="banner error" role="alert"></p>
   </form>
 </section>
 <script>
@@ -50,7 +51,11 @@ which sanitizes the rich text before storing it.
       comments.forEach(show);
       if (open) $("comment-form").hidden = false; else pause();
     })
-    .catch(() => { list.textContent = "Comments couldn't be loaded right now."; });
+    .catch(() => {
+      const error = Object.assign(document.createElement("p"), { className: "banner error", textContent: "Comments couldn't be loaded right now." });
+      error.setAttribute("role", "alert");
+      list.replaceChildren(error);
+    });
 
   document.querySelectorAll(".comment-toolbar button").forEach(b => {
     b.addEventListener("mousedown", e => e.preventDefault()); // Keep the editor's selection.
@@ -71,25 +76,29 @@ which sanitizes the rich text before storing it.
   $("comment-form").addEventListener("submit", async e => {
     e.preventDefault();
     const msg = $("comment-msg");
-    if (length() > MAX) return msg.textContent = `Comments can be up to ${MAX} characters.`;
-    msg.textContent = "Posting…";
+    const say = (text, busy = false) => { msg.textContent = text; msg.classList.toggle("busy", busy); };
+    say("");
+    $("comment-error").textContent = "";
+    if (length() > MAX) return $("comment-error").textContent = `Comments can be up to ${MAX} characters.`;
+    say("Posting…", true);
     try {
       const res = await fetch(api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ post, name: $("comment-name").value, html: $("comment-body").innerHTML, website: $("comment-website").value }),
       });
-      if (res.status === 204) return msg.textContent = "";
+      if (res.status === 204) return say("");
       const json = await res.json().catch(() => ({}));
-      if (json.closed) { msg.textContent = ""; return pause(); }
+      if (json.closed) { say(""); return pause(); }
       if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
       if (!list.querySelector(".comment")) list.textContent = "";
       show(json);
       $("comment-body").innerHTML = "";
       $("comment-count").textContent = `0 / ${MAX}`;
-      msg.textContent = "Thanks! Your comment is posted.";
+      say("Thanks! Your comment is posted.");
     } catch (err) {
-      msg.textContent = `Couldn't post: ${err.message}`;
+      say("");
+      $("comment-error").textContent = `Couldn't post: ${err.message}`;
     }
   });
 })();
