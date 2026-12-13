@@ -115,6 +115,7 @@ h1, h2, h3, .site-title, .page-link, .eyebrow, .month { font-family: "Cinzel", G
   li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba($navy, .1); }
   a { flex: 1; color: $navy; font-weight: 600; }
   .post-meta { font-size: 14px; }
+  button.edit { border-color: $navy; color: $navy; }
 }
 // Comments, on posts and in admin moderation: a gold bar beside each, ending above the divider that follows it.
 .comment {

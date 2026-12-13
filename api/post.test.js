@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { isAdmin, buildPost, pem, appJwt, isPostPath, deletePost } = require("./post");
+const { isAdmin, checkPost, buildPost, pem, appJwt, isPostPath, deletePost, parsePost, editPost, updatePost } = require("./post");
 
 const principal = roles => Buffer.from(JSON.stringify({ userRoles: roles })).toString("base64");
 
@@ -45,9 +45,9 @@ test("keys pasted without line breaks still sign", () => {
 });
 
 test("only post files directly in _posts can be deleted", () => {
-  for (const ok of ["_posts/2026-12-12-welcome.md", "_posts/2026-01-02-Old_Post.markdown"]) assert.ok(isPostPath(ok), ok);
+  for (const ok of ["_posts/2026-12-12-welcome.md", "_posts/2026-01-02-Old_Post.md"]) assert.ok(isPostPath(ok), ok);
   for (const bad of [undefined, "", "README.md", "_config.yml", "_posts/../README.md", "_posts/2026-12-12-x.md/../../a.md",
-    "_posts/sub/2026-12-12-x.md", "/_posts/2026-12-12-x.md", "_posts/2026-12-12-x.html", "_posts/welcome.md", "_posts/2026-12-12-a b.md"]) {
+    "_posts/sub/2026-12-12-x.md", "/_posts/2026-12-12-x.md", "_posts/2026-12-12-x.html", "_posts/2026-12-12-x.markdown", "_posts/welcome.md", "_posts/2026-12-12-a b.md"]) {
     assert.ok(!isPostPath(bad), bad);
   }
 });
@@ -64,4 +64,46 @@ test("delete sends the file's current sha", async t => {
     ["DELETE", "https://api.github.com/repos/cagesellchen/oracleofalki/contents/_posts/2026-12-12-test.md"],
   ]);
   assert.deepEqual(calls[1].body, { message: "Delete post: 2026-12-12-test.md", sha: "abc123" });
+});
+
+test("editing keeps the date and layout and swaps only the title and body", () => {
+  const file = '---\nlayout: post\ntitle: "Old"\ndate: 2026-12-12 21:00:00 -0800\n---\nOld body\n';
+  assert.deepEqual(parsePost(file), { title: "Old", body: "Old body" });
+  assert.deepEqual(parsePost("---\ntitle: 'It''s here'\n---\n![a](/x.png)\n"), { title: "It's here", body: "![a](/x.png)" });
+  assert.equal(parsePost("no front matter"), null);
+  // Indentation and trailing-space line breaks are markdown, so they survive loading and saving.
+  const md = "    code first\nline one  \nline two";
+  assert.equal(parsePost(`---\ntitle: x\n---\n\n${md}\n\n`).body, md);
+  assert.equal(checkPost({ title: "x", body: `\n${md}\n` }).body, md);
+  assert.equal(editPost(file, { title: 'New "one"', body: "**New**" }),
+    '---\nlayout: post\ntitle: "New \\"one\\""\ndate: 2026-12-12 21:00:00 -0800\n---\n**New**\n');
+});
+
+test("an edit is saved against the sha the admin loaded", async t => {
+  const calls = [];
+  t.mock.method(global, "fetch", async (url, opts) => {
+    calls.push({ url, method: opts.method, body: JSON.parse(opts.body) });
+    return new Response("{}", { status: 200 });
+  });
+  await updatePost("_posts/2026-12-12-test.md", "x", "loaded-sha", "tok");
+  assert.equal(calls[0].method, "PUT");
+  assert.deepEqual({ ...calls[0].body, content: undefined }, { message: "Edit post: 2026-12-12-test.md", sha: "loaded-sha", content: undefined });
+});
+
+test("the posts endpoint refuses non-admins and non-post paths", async () => {
+  const functions = require("@azure/functions");
+  let handler;
+  const real = functions.app.http;
+  functions.app.http = (_, o) => { handler = o.handler; };
+  require("./posts");
+  functions.app.http = real;
+  const call = (roles, path, method = "GET") => handler({
+    method, headers: new Headers({ "x-ms-client-principal": principal(roles) }),
+    query: new URLSearchParams({ path }), json: async () => ({ title: "t", body: "b", sha: "s" }),
+  }, { error() {} });
+  for (const method of ["GET", "PUT", "DELETE"]) {
+    assert.equal((await call(["authenticated"], "_posts/2026-12-12-test.md", method)).status, 403);
+    assert.equal((await call(["admin"], "_config.yml", method)).status, 400);
+    assert.equal((await call(["admin"], "_posts/../_config.yml", method)).status, 400);
+  }
 });

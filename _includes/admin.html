@@ -17,6 +17,7 @@
 </div>
 
 <form id="write" role="tabpanel" aria-labelledby="tab-write">
+  <p id="editing" class="banner" hidden>Editing: <strong></strong> <button type="button">Cancel</button></p>
   <p><label><span class="field-label">Title</span><input id="title" required maxlength="150" style="width:100%"></label></p>
   <p id="body-label" class="field-label">Post</p>
   <div id="body" aria-labelledby="body-label"></div>
@@ -46,6 +47,7 @@
 <script src="/assets/toastui/toastui-editor-all.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
 {% include comment-html.js %}
 // Updates go in the gold status banners (with a spinner while busy); errors go to the one red banner, which the next action clears.
 function say(el, text, busy = false) {
@@ -91,7 +93,7 @@ const editor = new toastui.Editor({
   usageStatistics: false,
   toolbarItems: [["heading", "bold", "italic"], ["ul", "ol", "quote"], ["link", "image"]],
   initialValue: localStorage.getItem("oracle-draft") || "",
-  events: { change: () => localStorage.setItem("oracle-draft", editor.getMarkdown()) },
+  events: { change: () => editing || localStorage.setItem("oracle-draft", editor.getMarkdown()) },
   // Uploads to Azure storage and inserts the image's URL, instead of embedding the file in the post.
   hooks: {
     addImageBlobHook: async (file, insert) => {
@@ -118,9 +120,22 @@ fetch("/.auth/me").then(r => r.json()).then(({ clientPrincipal }) => {
   $("who").textContent = clientPrincipal ? clientPrincipal.userDetails : "nobody";
 });
 
+// Editing reuses this form: it loads a post, and Save changes commits over the version that was loaded.
+// The new-post draft is set aside meanwhile and comes back after.
+let editing = null;
+function stopEditing() {
+  editing = null;
+  $("editing").hidden = true;
+  $("publish").textContent = "Publish";
+  $("title").value = "";
+  editor.setMarkdown(localStorage.getItem("oracle-draft") || "");
+}
+$("editing").querySelector("button").addEventListener("click", () => { clearError(); stopEditing(); });
+
 $("write").addEventListener("submit", async e => {
   e.preventDefault();
   clearError();
+  if (editing) return saveEdit();
   say($("write-msg"), "Publishing…", true);
   try {
     const res = await fetch("/api/publish", {
@@ -141,7 +156,7 @@ $("write").addEventListener("submit", async e => {
     link.textContent = "Read it here";
     say($("write-msg"), "Publishing… usually under a minute.", true);
     // The post is committed; wait for the deploy to serve it.
-    for (const end = Date.now() + 180_000; Date.now() < end; await new Promise(r => setTimeout(r, 3000))) {
+    for (const end = Date.now() + 180_000; Date.now() < end; await wait(3000)) {
       const live = await fetch(json.url, { method: "HEAD", cache: "no-store" }).then(r => r.status === 200, () => false);
       if (live) return say($("write-msg"), ["Live! ", link]);
     }
@@ -150,6 +165,55 @@ $("write").addEventListener("submit", async e => {
     fail(`Couldn't publish: ${err.message}`, $("write-msg"));
   }
 });
+async function saveEdit() {
+  const post = editing;
+  const title = $("title").value;
+  const body = editor.getMarkdown();
+  if (title.trim() === post.title && body.trim() === post.body.trim()) return say($("write-msg"), "No changes to save.");
+  $("publish").disabled = true;
+  say($("write-msg"), "Saving…", true);
+  try {
+    const before = await fetch(post.url, { cache: "no-store" }).then(r => r.text(), () => "");
+    await api(`/api/posts?path=${encodeURIComponent(post.path)}`, { method: "PUT", body: JSON.stringify({ title, body, sha: post.sha }) });
+    post.item.title = title.trim();
+    post.item.link.textContent = post.item.title;
+    stopEditing();
+    const link = Object.assign(document.createElement("a"), { href: post.url, textContent: "Read it here" });
+    say($("write-msg"), `Saved "${post.item.title}". Updating the site, usually under a minute…`, true);
+    // The edit is committed; wait for the deploy to serve the new version.
+    for (const end = Date.now() + 180_000; Date.now() < end; await wait(3000)) {
+      const page = await fetch(post.url, { cache: "no-store" }).then(r => r.ok ? r.text() : before, () => before);
+      if (page !== before) return say($("write-msg"), ["Updated! ", link]);
+    }
+    say($("write-msg"), ["Saved. The site is still updating; the change will appear shortly: ", link]);
+  } catch (err) {
+    fail(`Couldn't save: ${err.message}`, $("write-msg"));
+  } finally {
+    $("publish").disabled = false;
+  }
+}
+
+async function startEditing(p) {
+  clearError();
+  say($("posts-msg"), `Opening "${p.title}"…`, true);
+  try {
+    const { title, body, sha } = await api(`/api/posts?path=${encodeURIComponent(p.path)}`);
+    say($("posts-msg"), "");
+    say($("write-msg"), "");
+    editing = { path: p.path, url: p.url, title, body, sha, item: p };
+    $("title").value = title;
+    editor.setMarkdown(body);
+    editing.body = editor.getMarkdown(); // As the editor writes it, so an unchanged post isn't counted as changed.
+    $("editing").querySelector("strong").textContent = title;
+    $("editing").hidden = false;
+    $("publish").textContent = "Save changes";
+    history.pushState(null, "", tabUrls["tab-write"]);
+    showTab($("tab-write"));
+  } catch (err) {
+    fail(`Couldn't open "${p.title}": ${err.message}`, $("posts-msg"));
+  }
+}
+
 // Comments: the switch takes effect immediately for every visitor, no redeploy needed.
 async function api(path, options = {}) {
   const res = await fetch(path, { ...options, headers: { "Content-Type": "application/json" }, redirect: "manual" });
@@ -237,10 +301,11 @@ $("comments-open").addEventListener("change", async e => {
   e.target.disabled = false;
 });
 
-// Posts: deleting commits the removal to GitHub; the site drops the post on the next deploy.
-const wait = ms => new Promise(r => setTimeout(r, ms));
+// Posts: edits and deletions are commits to GitHub; the site changes on the next deploy.
 $("post-list").replaceChildren(...(posts.length ? [] : ["No posts yet."]), ...posts.map(p => {
   const li = document.createElement("li");
+  const edit = Object.assign(document.createElement("button"), { className: "edit", textContent: "Edit" });
+  edit.addEventListener("click", () => startEditing(p));
   const del = document.createElement("button");
   del.textContent = "Delete";
   del.addEventListener("click", async () => {
@@ -252,6 +317,7 @@ $("post-list").replaceChildren(...(posts.length ? [] : ["No posts yet."]), ...po
     try {
       await api(`/api/posts?path=${encodeURIComponent(p.path)}`, { method: "DELETE" });
       li.remove();
+      if (editing?.item === p) stopEditing();
       say(msg, `Deleted "${p.title}". Removing it from the site, usually under a minute…`, true);
       for (const end = Date.now() + 180_000; Date.now() < end; await wait(3000)) {
         const gone = await fetch(p.url, { method: "HEAD", cache: "no-store" }).then(r => r.status === 404, () => false);
@@ -268,7 +334,8 @@ $("post-list").replaceChildren(...(posts.length ? [] : ["No posts yet."]), ...po
     }
   });
   const date = Object.assign(document.createElement("span"), { className: "post-meta", textContent: p.date });
-  li.append(Object.assign(document.createElement("a"), { href: p.url, textContent: p.title }), date, del);
+  p.link = Object.assign(document.createElement("a"), { href: p.url, textContent: p.title });
+  li.append(p.link, date, edit, del);
   return li;
 }));
 </script>
